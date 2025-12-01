@@ -1,54 +1,77 @@
-import React, { useEffect, useState } from "react";
-import { getOrders, deleteOrder } from "../api";
+import React, { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { getOrders, deleteOrder, updateOrder } from '../api';
 
 const OrderList = () => {
   const [orders, setOrders] = useState([]);
-
-  const fetchOrders = async () => {
-    try {
-      const data = await getOrders();
-      if (Array.isArray(data)) setOrders(data);
-      else setOrders([]);
-    } catch (err) {
-      console.error(err);
-    }
-  };
+  const navigate = useNavigate();
 
   useEffect(() => {
     fetchOrders();
   }, []);
 
+  const fetchOrders = async () => {
+    const data = await getOrders();
+    setOrders(data || []); // מוודא שהמערך לא undefined
+  };
+
   const handleDelete = async (id) => {
-    try {
-      await deleteOrder(id);
-      fetchOrders();
-    } catch (err) {
-      console.error(err);
-    }
+    await deleteOrder(id);
+    fetchOrders();
+  };
+
+  const handleUpdate = async (order) => {
+    const updated = { ...order, status: 'completed' };
+    await updateOrder(order._id, updated);
+    fetchOrders();
   };
 
   return (
-    <div>
+    <div className="overflow-x-auto">
       <h1 className="text-2xl font-bold mb-4">Orders</h1>
-      {orders.length === 0 ? (
-        <p>No orders yet</p>
-      ) : (
-        <ul className="space-y-4">
+      <table className="min-w-full bg-white border border-gray-200">
+        <thead className="bg-gray-50">
+          <tr>
+            <th className="border px-4 py-2 text-left">Customer</th>
+            <th className="border px-4 py-2 text-left">Product</th>
+            <th className="border px-4 py-2 text-left">Quantity</th>
+            <th className="border px-4 py-2 text-left">Status</th>
+            <th className="border px-4 py-2 text-left">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
           {orders.map((order) => (
-            <li key={order._id} className="bg-white p-4 rounded shadow flex justify-between items-center">
-              <div>
-                <p><strong>{order.customerName}</strong> - {order.product} x {order.quantity}</p>
-                <p>Status: {order.status}</p>
-              </div>
-              <button
-                onClick={() => handleDelete(order._id)}
-                className="bg-red-500 text-white px-3 py-1 rounded hover:bg-red-600"
-              >
-                Delete
-              </button>
-            </li>
+            <tr key={order._id} className="hover:bg-gray-100">
+              <td className="border px-4 py-2">{order.customerName}</td>
+              <td className="border px-4 py-2">{order.product}</td>
+              <td className="border px-4 py-2">{order.quantity}</td>
+              <td className="border px-4 py-2">{order.status}</td>
+              <td className="border px-4 py-2 space-x-2">
+                <button
+                  className="bg-green-500 text-white px-2 py-1 rounded"
+                  onClick={() => handleUpdate(order)}
+                >
+                  Complete
+                </button>
+                <button
+                  className="bg-yellow-500 text-white px-2 py-1 rounded"
+                  onClick={() => navigate(`/edit/${order._id}`)}
+                >
+                  Edit
+                </button>
+                <button
+                  className="bg-red-500 text-white px-2 py-1 rounded"
+                  onClick={() => handleDelete(order._id)}
+                >
+                  Delete
+                </button>
+              </td>
+            </tr>
           ))}
-        </ul>
+        </tbody>
+      </table>
+      {orders.length === 0 && (
+        <p className="mt-4 text-gray-500">No orders found.</p>
       )}
     </div>
   );

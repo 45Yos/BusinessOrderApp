@@ -12,6 +12,17 @@ router.get('/', async (req, res) => {
   }
 });
 
+// GET הזמנה לפי ID
+router.get('/:id', async (req, res) => {
+  try {
+    const order = await Order.findById(req.params.id);
+    if (!order) return res.status(404).json({ message: 'Order not found' });
+    res.json(order);
+  } catch (err) {
+    res.status(500).json({ message: 'Server error' });
+  }
+});
+
 // POST יצירת הזמנה חדשה
 router.post('/', async (req, res) => {
   try {
@@ -23,13 +34,28 @@ router.post('/', async (req, res) => {
   }
 });
 
-// PATCH עדכון סטטוס
+// PATCH - עדכון חלקי של סטטוס
 router.patch('/:id', async (req, res) => {
   try {
     const updatedOrder = await Order.findByIdAndUpdate(
       req.params.id,
       { status: req.body.status },
       { new: true }
+    );
+    if (!updatedOrder) return res.status(404).json({ message: 'Order not found' });
+    res.json(updatedOrder);
+  } catch (err) {
+    res.status(400).json({ message: 'Invalid data' });
+  }
+});
+
+// PUT - עדכון מלא של הזמנה
+router.put('/:id', async (req, res) => {
+  try {
+    const updatedOrder = await Order.findByIdAndUpdate(
+      req.params.id,
+      req.body,
+      { new: true, runValidators: true }
     );
     if (!updatedOrder) return res.status(404).json({ message: 'Order not found' });
     res.json(updatedOrder);
